@@ -28,6 +28,23 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .pip.on{background:var(--ink);color:var(--bg)}
 .pip.done{background:var(--soft)}
 .score{font-weight:900;font-size:18px;white-space:nowrap}
+.hud{display:flex;align-items:center;gap:14px}
+.timer{font-weight:900;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums;padding:4px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
+.timer:empty{display:none}
+.timer.warn{background:var(--red);color:#fff;border-color:var(--red)}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px;max-width:460px}
+.who label{font-size:14px;font-weight:700}
+.who input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.who input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:16px;margin-top:10px}
+.lb{width:100%;border-collapse:collapse;font-size:15px}
+.lb th{white-space:nowrap;text-align:left;font-size:13px;color:var(--mute);padding:4px;border-bottom:2px solid var(--line)}
+.lb td{padding:7px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.lb td.n{font-weight:900;width:2.2em}
+.lb td.s,.lb th.s{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:900}
+.lb tr.me td{background:color-mix(in srgb,var(--red) 18%,transparent)}
+.lb .sub{font-size:13px;color:var(--mute);font-weight:700}
+.empty{padding:14px;border:2px dashed var(--line);border-radius:12px;font-size:15px}
 main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:0 max(4vw,16px) 32px;max-width:1240px;margin:0 auto;align-items:start}
 main.solo{grid-template-columns:minmax(0,1fr)}
 main.solo aside{display:none}
@@ -105,7 +122,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);cursor:pointer}
 .result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
 .medal{width:132px;height:132px}
 .big{font-size:clamp(48px,9vw,72px);font-weight:900;line-height:1}
-.careers{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:14px 0}
+.careers{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:12px;margin:14px 0}
 .cr{border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
 .cr b{font-size:17px;font-weight:900;display:block}
 .cr small{display:inline-block;font-size:13px;font-weight:700;background:var(--soft);border-radius:6px;padding:0 8px;margin:2px 0 6px}
@@ -124,7 +141,7 @@ footer{text-align:center;font-size:13px;padding:0 16px 28px;color:var(--ink);opa
 <header>
   <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12h20l-3 24H13z" fill="#fffdf5" stroke="#1b1b3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M11.5 22h17l-1.6 12.5H13.1z" fill="#c98a4b"/><circle cx="16" cy="31" r="2" fill="#1b1b3a"/><circle cx="21" cy="32" r="2" fill="#1b1b3a"/><circle cx="25" cy="30" r="2" fill="#1b1b3a"/><path d="M22 12l4-9" stroke="#ff5a36" stroke-width="3" stroke-linecap="round"/><rect x="8" y="9" width="24" height="4" rx="2" fill="#1b1b3a"/></svg>會計小店長</div>
   <nav class="pips" id="pips" aria-label="關卡進度"></nav>
-  <div class="score" id="score" aria-live="polite">得分 0</div>
+  <div class="hud"><div class="timer" id="timer" role="timer" aria-label="剩餘時間"></div><div class="score" id="score" aria-live="polite">得分 0</div></div>
 </header>
 <main id="main" class="solo">
   <section class="card" id="stage" aria-live="polite"></section>
@@ -163,7 +180,27 @@ const profit=p=>(p-VC)*demand(p)-FIXED;
 let BEST=-1e9;for(let p=20;p<=70;p++)BEST=Math.max(BEST,profit(p));
 const STEPS=['開店記帳','月底結算','查帳偵探','職涯解鎖'];
 let S;
-const fresh=()=>({scr:'intro',i:0,pick:null,score:0,right1:0,q:0,qpick:null,price:50,locked:false,flags:[],checked:false,hits:0});
+const TIME=360;
+const API='';
+const LS='acct-shop-board-v1';
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const loadLocal=()=>{try{const a=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const saveLocal=a=>{try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){}};
+let BOARD=loadLocal(),remoteOK=false;
+const sortB=a=>a.slice().sort((x,y)=>y.s-x.s||x.u-y.u);
+function fetchBoard(){if(!API)return;fetch(API).then(r=>r.json()).then(a=>{if(Array.isArray(a)){BOARD=a.map(r=>({n:String(r.n||''),t:String(r.t||''),s:+r.s||0,u:+r.u||0,id:String(r.id||'')}));remoteOK=true;if(S&&(S.scr==='end'||S.scr==='board'))render()}}).catch(()=>{})}
+function saveEntry(e){const a=loadLocal();a.push(e);saveLocal(a);if(!remoteOK)BOARD=a;else BOARD=[...BOARD,e];if(API)fetch(API,{method:'POST',mode:'no-cors',body:JSON.stringify(e)}).then(()=>setTimeout(fetchBoard,1500)).catch(()=>{})}
+function teamRank(a){const m={};a.forEach(r=>{const t=(r.t||'').trim();if(!t)return;(m[t]=m[t]||{});m[t][r.n]=Math.max(m[t][r.n]||0,r.s)});return Object.entries(m).map(([t,o])=>({t,c:Object.keys(o).length,s:Object.values(o).reduce((x,y)=>x+y,0)})).sort((x,y)=>y.s-x.s)}
+function boardHTML(top){const a=sortB(BOARD),me=S.id;
+ const ppl=a.length?`<table class="lb"><thead><tr><th>名次</th><th>店長</th><th class="s">分數</th></tr></thead><tbody>${a.slice(0,top).map((r,i)=>`<tr class="${r.id&&r.id===me?'me':''}"><td class="n">${i+1}</td><td>${esc(r.n)}${r.t?` <span class="sub">${esc(r.t)}</span>`:''}<div class="sub">用時 ${mmss(r.u)}</div></td><td class="s">${fmt(r.s)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">還沒有人上榜，成為第一位店長吧！</div>';
+ const tr=teamRank(a);
+ const tm=tr.length?`<table class="lb"><thead><tr><th>名次</th><th>小隊</th><th class="s">總分</th></tr></thead><tbody>${tr.slice(0,top).map((r,i)=>`<tr class="${r.t===(S.team||'')?'me':''}"><td class="n">${i+1}</td><td>${esc(r.t)}<div class="sub">${r.c} 位隊員（每人取最高分）</div></td><td class="s">${fmt(r.s)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">輸入小隊名稱後，這裡會出現小隊排名。</div>';
+ return `<div class="boards"><div><h2 style="font-size:22px">個人排行</h2>${ppl}</div><div><h2 style="font-size:22px">小隊排行</h2>${tm}</div></div><p style="font-size:13px;margin-top:10px">${API?(remoteOK?'全營隊即時排行榜。':'連不上全營隊排行榜，暫時顯示這台裝置的紀錄。'):'排行榜記錄在這台裝置上：同一台電腦或平板輪流玩，就能互相比較。'}同分時，用時較短者排前面。</p>`}
+function board(){return `<span class="tag">排行榜</span><h1>誰是最會算的店長？</h1>${boardHTML(20)}<div class="actions"><button class="btn" data-a="restart">回到開始</button><button class="btn alt" data-a="clear">${S.clr?'再按一次確認清除':'清除本機排行榜（工作人員）'}</button></div>`}
+function finish(timeUp){if(S.scr==='end')return;const left=Math.max(0,S.endAt-(S.stop||Date.now()));S.timeUp=!!timeUp;S.left=timeUp?0:left;S.bonus=timeUp?0:Math.floor(left/10000);S.total=S.score+S.bonus;S.used=Math.min(TIME*1000,TIME*1000-left);if(!S.saved){S.saved=true;saveEntry({n:S.name,t:S.team,s:S.total,u:S.used,id:S.id,ts:Date.now()})}go('end')}
+function tick(){const el=$('#timer');if(!S||!['s1','s2','s3'].includes(S.scr)||!S.endAt){el.textContent='';return}const left=S.endAt-(S.stop||Date.now());el.textContent='剩 '+mmss(left);el.classList.toggle('warn',left<60000);if(left<=0&&!S.stop)finish(true)}
+const fresh=()=>({scr:'intro',name:'',team:'',endAt:0,id:'',saved:false,timeUp:false,bonus:0,total:0,used:0,clr:false,stop:0,i:0,pick:null,score:0,right1:0,q:0,qpick:null,price:50,locked:false,flags:[],checked:false,hits:0});
 const add=pts=>{S.score=Math.max(0,S.score+pts)};
 function ledgerVals(n){
  const v={cash:0,eq:0,ar:0,loan:0,unearned:0,rev:0,exp:0};
@@ -203,10 +240,11 @@ function renderLedger(){
  prevV={...v};
 }
 function renderTop(){
- const idx={intro:-1,s1:0,s2:1,s3:2,end:3}[S.scr];
+ const idx={intro:-1,board:-1,s1:0,s2:1,s3:2,end:3}[S.scr];
  $('#pips').innerHTML=STEPS.map((n,i)=>`<span class="pip ${i===idx?'on':i<idx?'done':''}">${n}</span>`).join('');
- $('#score').textContent='得分 '+S.score;
- $('#main').className=S.scr==='intro'||S.scr==='end'?'solo':'';
+ $('#score').textContent=S.scr==='end'?'總分 '+S.total:['intro','board'].includes(S.scr)?'':'得分 '+S.score;
+ $('#main').className=['intro','end','board'].includes(S.scr)?'solo':'';
+ tick();
 }
 const STAND=`<svg viewBox="0 0 420 330" role="img" aria-label="校門口的手搖飲小攤">
  <ellipse cx="210" cy="312" rx="190" ry="14" fill="var(--line)" opacity=".18"/>
@@ -233,13 +271,14 @@ const STAND=`<svg viewBox="0 0 420 330" role="img" aria-label="校門口的手�
 function intro(){
  return `<div class="hero"><div>
  <h1>會計小店長</h1>
- <p class="lead">你在校門口開了一家手搖飲小攤。錢從哪裡來、花到哪裡去、到底有沒有賺？用 5 分鐘當一次老闆，看看會計怎麼幫你做決定。</p>
+ <p class="lead">你在校門口開了一家手搖飲小攤。錢從哪裡來、花到哪裡去、到底有沒有賺？你有 6 分鐘當一次老闆，看看會計怎麼幫你做決定。越快完成，時間獎勵越多！</p>
  <ul class="steps">
  <li><b>1</b><div><strong>開店記帳</strong>：把 8 筆交易分到對的類別</div></li>
  <li><b>2</b><div><strong>月底結算</strong>：看懂損益表，替飲料訂出最賺的價格</div></li>
  <li><b>3</b><div><strong>查帳偵探</strong>：從帳本裡揪出 3 筆可疑紀錄</div></li>
  </ul>
- <button class="btn" data-a="start">開始營業</button>
+ <form class="who" id="who"><label>店長暱稱<input id="nick" maxlength="12" autocomplete="off" placeholder="例如：阿哲" value="${esc(S.name)}"></label><label>小隊（選填）<input id="team" maxlength="10" autocomplete="off" placeholder="例如：第 3 小隊" value="${esc(S.team)}"></label></form>
+ <div class="actions" style="margin-top:0"><button class="btn" data-a="start">開始營業（計時 6 分鐘）</button><button class="btn alt" data-a="board">排行榜</button></div>
  <p style="margin-top:14px;font-size:14px">不需要任何會計基礎，邊玩邊學。</p>
  </div>${STAND}</div>`;
 }
@@ -319,22 +358,25 @@ const CAREERS=[
 function end(){
  const max=TX.length*10+20+30+30;
  const pct=S.score/max;
+ const pos=sortB(BOARD).findIndex(r=>r.id===S.id)+1;
  const rank=pct>=.85?['未來會計師','你有會計人的眼光：分得清現金和利潤，還抓得到帳本裡的漏洞。']:pct>=.6?['精打細算小老闆','你已經懂得用數字經營小店，再多練習就能看穿更多數字背後的故事。']:['熱血新手店長','第一次當老闆就上手了一半！會計是可以學會的語言，會計系四年就是在練這些。'];
  return `<div class="result">
  <svg class="medal" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="60" fill="#ffd23f" stroke="var(--line)" stroke-width="5"/><circle cx="66" cy="66" r="44" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="6 6"/><path d="M66 32l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#ff5a36" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/></svg>
- <div><span class="tag">營業結算</span><h1>${rank[0]}</h1><div class="big">${S.score}<span style="font-size:24px"> / ${max} 分</span></div><p class="lead" style="margin-top:8px">${rank[1]}</p></div></div>
+ <div><span class="tag">${S.timeUp?'時間到！營業結束':'營業結算'}</span><h1>${esc(S.name)}：${rank[0]}</h1><div class="big">${S.total}<span style="font-size:24px"> 分</span></div><p style="margin:6px 0 0;font-weight:700">答題 ${S.score} / ${max} ＋ 時間獎勵 ${S.bonus}（${S.timeUp?'沒在時限內完成':'剩 '+mmss(S.left)+'，每 10 秒 1 分'}）${pos?`　目前排名第 ${pos} 名`:''}</p><p class="lead" style="margin-top:8px">${rank[1]}</p></div></div>
+ ${boardHTML(5)}
+ <div class="actions"><button class="btn" data-a="restart">換下一位玩</button><button class="btn alt" data-a="board">完整排行榜</button></div>
  <h2 style="margin-top:24px">剛剛你其實做了這些會計工作</h2>
  <p>每一關都對應到真實的會計職業。會計是「商業的語言」，每家公司、醫院、政府機關和非營利組織都需要懂它的人。</p>
  <div class="careers">${CAREERS.map(c=>`<div class="cr"><b>${c.n}</b><small>你玩過：${c.s}</small><p>${c.d}</p></div>`).join('')}</div>
  <h2 style="margin-top:20px">在會計系會學到</h2>
  <ul class="learn">${['初級與中級會計學','成本與管理會計','審計學','稅務法規','會計資訊系統','財務報表分析','商業資料分析','經濟學與商事法'].map(x=>`<li>${x}</li>`).join('')}</ul>
- <p style="margin-top:12px">本分數 ${S.score} 分：記帳 ${S.right1}/8 題答對、查帳抓到 ${S.hits}/3 筆。截圖分享給隊輔吧！</p>
- <div class="actions"><button class="btn" data-a="restart">再玩一次</button></div>`;
+ <p style="margin-top:12px">記帳 ${S.right1}/8 題答對、查帳抓到 ${S.hits}/3 筆。截圖分享給隊輔吧！</p>
+ <div class="actions"><button class="btn" data-a="restart">換下一位玩</button></div>`;
 }
 function render(){
  renderTop();
  const st=$('#stage');
- st.innerHTML={intro,s1,s2,s3,end}[S.scr]();
+ st.innerHTML={intro,s1,s2,s3,end,board}[S.scr]();
  if(S.scr!=='intro'&&S.scr!=='end')renderLedger();
  if(roC){roC.disconnect();roC=null}
  if($('#curve')){roC=new ResizeObserver(drawCurve);roC.observe($('#curve'))}
@@ -345,7 +387,9 @@ function go(scr){S.scr=scr;render();$('#stage').scrollIntoView({block:'start',be
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
  const a=b.dataset.a;
- if(a==='start'){prevV=null;S.i=0;go('s1')}
+ if(a==='start'){S.name=($('#nick').value.trim()||'無名店長').slice(0,12);S.team=$('#team').value.trim().slice(0,10);try{localStorage.setItem(LS+'-team',S.team)}catch(e){}S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);S.endAt=Date.now()+TIME*1000;prevV=null;S.i=0;go('s1')}
+ else if(a==='board'){S.clr=false;fetchBoard();go('board')}
+ else if(a==='clear'){if(!S.clr){S.clr=true;render()}else{saveLocal([]);if(!remoteOK)BOARD=[];S.clr=false;render()}}
  else if(a==='pick'){S.pick=b.dataset.k;if(S.pick===TX[S.i].c){add(10);S.right1++}render();const n=$('[data-a=next1]');if(n)n.focus({preventScroll:true})}
  else if(a==='next1'){if(S.i<TX.length-1){S.i++;S.pick=null;render();$('.tx').scrollIntoView({block:'nearest'})}else{S.q=0;S.qpick=null;go('s2')}}
  else if(a==='q2'){S.qpick=+b.dataset.i;if(S.qpick===Q2[S.q].a)add(10);render()}
@@ -353,11 +397,12 @@ document.addEventListener('click',e=>{
  else if(a==='lock'){S.locked=true;const pf=profit(S.price);add(pf>=1500?30:pf>=1200?20:pf>0?10:0);render()}
  else if(a==='to3'){S.flags=[];go('s3')}
  else if(a==='flag'){const i=+b.dataset.i;S.flags=S.flags.includes(i)?S.flags.filter(x=>x!==i):[...S.flags,i];render();const r=document.querySelector(`[data-a=flag][data-i="${i}"]`);if(r)r.focus({preventScroll:true})}
- else if(a==='check'){S.checked=true;S.hits=S.flags.filter(i=>ROWS3[i].bad).length;const fp=S.flags.length-S.hits;add(S.hits*10-fp*5);render()}
- else if(a==='toend')go('end');
- else if(a==='restart'){S=fresh();prevV=null;go('intro')}
+ else if(a==='check'){S.checked=true;S.stop=Date.now();S.hits=S.flags.filter(i=>ROWS3[i].bad).length;const fp=S.flags.length-S.hits;add(S.hits*10-fp*5);render()}
+ else if(a==='toend')finish(false);
+ else if(a==='restart'){const t=S.team;S=fresh();S.team=t;prevV=null;go('intro')}
 });
-function start(d){S=Object.assign(fresh(),d&&d.scr?d:{});render()}
+document.addEventListener('submit',e=>{e.preventDefault();const b=$('[data-a=start]');if(b)b.click()});
+function start(d){S=Object.assign(fresh(),d&&d.scr?d:{});if(!S.team){try{S.team=localStorage.getItem(LS+'-team')||''}catch(e){}}render();fetchBoard();setInterval(tick,250)}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
