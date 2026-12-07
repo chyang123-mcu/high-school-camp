@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>會計小店長</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a bright camp game for high-school students, playful but clear
+   IDEA a school-gate bubble-tea stand and its owner's ledger book
+   PICTURE the stand on the intro; in play, a live ledger with a balance scale that never tips
+   COLOUR sunny yellow ground, ink navy, tomato accent, sky blue support; night indigo
+   TYPE Noto Sans TC 900 for titles + Noto Sans TC 500/700 for text
+   LAYOUT laptop: game card left, ledger right; phone: compact ledger strip, then the card */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#15163a);--ink:light-dark(#1b1b3a,#f4f1ff);--card:light-dark(#fffdf5,#22245a);--line:light-dark(#1b1b3a,#8f8fd6);--soft:light-dark(#fff1b3,#2c2f6e);--red:#ff5a36;--blue:light-dark(#2f6df6,#7aa2ff);--ok:light-dark(#11804f,#5be0a0);--mute:light-dark(#55557a,#b9b7e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px}
+.pips{display:flex;gap:6px;flex-wrap:wrap}
+.pip{padding:4px 12px;border:2px solid var(--line);border-radius:99px;font-size:13px;font-weight:700;background:var(--card)}
+.pip.on{background:var(--ink);color:var(--bg)}
+.pip.done{background:var(--soft)}
+.score{font-weight:900;font-size:18px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:0 max(4vw,16px) 32px;max-width:1240px;margin:0 auto;align-items:start}
+main.solo{grid-template-columns:minmax(0,1fr)}
+main.solo aside{display:none}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:6px 6px 0 var(--line)}
+h1,h2{font-weight:900;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(24px,3.6vw,34px)}
+p{margin:0 0 12px}
+.lead{font-size:17px;max-width:62ch}
+.tag{display:inline-block;font-size:13px;font-weight:700;background:var(--soft);border-radius:8px;padding:2px 10px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border:3px solid var(--line);border-radius:14px;background:var(--red);color:#fff;font-weight:900;font-size:17px;box-shadow:3px 3px 0 var(--line);transition:transform .1s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn:focus-visible,.opt:focus-visible,.row3:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero svg{width:100%;height:auto;display:block}
+.steps{list-style:none;padding:0;margin:16px 0 22px;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:15px}
+.tx{border:2px dashed var(--line);border-radius:16px;padding:16px 18px;margin:8px 0 16px;background:var(--soft)}
+.tx .t{font-size:clamp(18px,2.6vw,22px);font-weight:700;line-height:1.45}
+.tx .amt{font-size:clamp(26px,4vw,34px);font-weight:900;white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{text-align:left;min-height:64px;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:var(--card);box-shadow:3px 3px 0 var(--line)}
+.opt b{display:block;font-size:18px;font-weight:900}
+.opt span{font-size:13px;color:var(--mute)}
+.opt.right{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:var(--ok)}
+.opt.wrong{background:color-mix(in srgb,var(--red) 22%,var(--card));border-color:var(--red)}
+.opt[disabled]{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.fb.good{border-color:var(--ok)}
+.fb.bad{border-color:var(--red)}
+.fb h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.fb.good h3{color:var(--ok)}
+.fb.bad h3{color:var(--red)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+aside .card{padding:18px}
+aside h2{font-size:22px}
+.led{width:100%;border-collapse:collapse;font-size:15px}
+.led td{padding:5px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.led td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.led tr.sum td{font-weight:900;border-bottom:2px solid var(--line)}
+.led tr.hd td{padding-top:12px;font-size:13px;color:var(--mute);font-weight:700;border:0}
+.led tr.flash td{animation:fl 1s}
+@keyframes fl{0%{background:color-mix(in srgb,var(--red) 35%,transparent)}100%{background:transparent}}
+.eq{margin-top:12px;font-weight:900;text-align:center;font-size:15px}
+.scale{width:100%;height:auto;display:block;margin-top:6px}
+.is{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:16px}
+.is td{padding:6px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.is td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.is tr.sum td{font-weight:900;border-top:2px solid var(--line)}
+.vopts{display:grid;gap:10px}
+.price{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin:12px 0}
+.price output{font-size:clamp(34px,6vw,48px);font-weight:900;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px}
+.kpi{background:var(--soft);border-radius:12px;padding:8px 12px}
+.kpi small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.kpi b{font-size:22px;font-weight:900;white-space:nowrap}
+.kpi.hl b{color:var(--red)}
+.fig{position:relative;height:220px;margin-top:12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:700 13px "Noto Sans TC",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.rows3{display:grid;gap:8px;margin:10px 0}
+.row3{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto 2.2em;gap:10px;align-items:center;text-align:left;min-height:56px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.row3 .d{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
+.row3 .m{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row3 .ck{width:30px;height:30px;border:3px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:900}
+.row3.on{background:color-mix(in srgb,var(--red) 16%,var(--card));border-color:var(--red)}
+.row3.on .ck{background:var(--red);color:#fff;border-color:var(--red)}
+.row3 .why{grid-column:2/-1;font-size:14px}
+.row3.hit{border-color:var(--ok)}
+.row3.miss{border-style:dashed;border-color:var(--red)}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.medal{width:132px;height:132px}
+.big{font-size:clamp(48px,9vw,72px);font-weight:900;line-height:1}
+.careers{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:14px 0}
+.cr{border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.cr b{font-size:17px;font-weight:900;display:block}
+.cr small{display:inline-block;font-size:13px;font-weight:700;background:var(--soft);border-radius:6px;padding:0 8px;margin:2px 0 6px}
+.cr p{margin:0;font-size:15px}
+.learn{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;padding:0;list-style:none}
+.learn li{border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700;background:var(--soft)}
+footer{text-align:center;font-size:13px;padding:0 16px 28px;color:var(--ink);opacity:.8}
+.mini{display:none}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{order:-1}aside .card{box-shadow:4px 4px 0 var(--line);padding:10px 14px}aside h2{font-size:16px;margin-bottom:6px}.scale,.led,.eq{display:none}.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mini div{background:var(--soft);border-radius:10px;padding:4px 8px}.mini small{display:block;font-size:13px;color:var(--mute);font-weight:700}.mini b{font-size:16px;font-weight:900;white-space:nowrap}.mini .flash{animation:fl 1s}}
+@media(max-width:420px){.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{order:-1;max-height:260px}.opts{grid-template-columns:minmax(0,1fr)}.result{grid-template-columns:minmax(0,1fr);justify-items:start}.row3{grid-template-columns:minmax(0,1fr) auto 2.2em}.row3 .d{grid-column:1/-1}.row3 .why{grid-column:1/-1}header{padding-block:10px}}
+@media(prefers-reduced-motion:reduce){.led tr.flash td{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12h20l-3 24H13z" fill="#fffdf5" stroke="#1b1b3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M11.5 22h17l-1.6 12.5H13.1z" fill="#c98a4b"/><circle cx="16" cy="31" r="2" fill="#1b1b3a"/><circle cx="21" cy="32" r="2" fill="#1b1b3a"/><circle cx="25" cy="30" r="2" fill="#1b1b3a"/><path d="M22 12l4-9" stroke="#ff5a36" stroke-width="3" stroke-linecap="round"/><rect x="8" y="9" width="24" height="4" rx="2" fill="#1b1b3a"/></svg>會計小店長</div>
+  <nav class="pips" id="pips" aria-label="關卡進度"></nav>
+  <div class="score" id="score" aria-live="polite">得分 0</div>
+</header>
+<main id="main" class="solo">
+  <section class="card" id="stage" aria-live="polite"></section>
+  <aside><div class="card" id="ledger"></div></aside>
+</main>
+<footer>2027 高中紮根營隊 · 會計系互動小遊戲 · 遊戲中的店家與金額皆為虛構情境</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const fmt=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('zh-TW');
+const CATS=[
+ {k:'A',n:'資產',h:'店裡擁有、以後用得到的東西'},
+ {k:'L',n:'負債',h:'欠別人的錢或東西'},
+ {k:'R',n:'收入',h:'做生意賺進來的'},
+ {k:'E',n:'費用',h:'為了做生意花掉的'}];
+const TX=[
+ {t:'跟爸媽借 10,000 元當開店基金，說好一年後要還。',a:10000,c:'L',e:{cash:10000,loan:10000},x:'借來的錢要還，就是「負債」。雖然現金變多了，但這筆錢不是你賺的喔！'},
+ {t:'買了一台封口機，可以用好幾年。',a:6000,c:'A',e:{cash:-6000,eq:6000},x:'封口機能用很多年，是店裡擁有的「資產」。錢只是從現金換成機器，你並沒有變窮。'},
+ {t:'第一週賣出 120 杯珍珠奶茶，每杯 50 元。',a:6000,c:'R',e:{cash:6000,rev:6000},x:'賣飲料賺進來的錢就是「收入」，會計上也叫營業收入。'},
+ {t:'付這個月的攤位租金。',a:2000,c:'E',e:{cash:-2000,exp:2000},x:'租金用完就沒了，是為了做生意花掉的「費用」。'},
+ {t:'隔壁班訂了 30 杯班級飲料，已經送到，說好月底才付錢。',a:1500,c:'R',e:{ar:1500,rev:1500},x:'錢還沒收到，但飲料已經交給客人，就算「收入」！會計重視「什麼時候完成交易」，而不是什麼時候收到錢。還沒收的錢記成「應收帳款」，也是一種資產。'},
+ {t:'付工讀生小美這個月的薪水。',a:2000,c:'E',e:{cash:-2000,exp:2000},x:'薪水是經營要付出的成本，屬於「費用」。'},
+ {t:'手搖飲社團先付了 2,000 元，訂下個月的 40 杯飲料。',a:2000,c:'L',e:{cash:2000,unearned:2000},x:'這題最難！錢收到了，可是飲料還沒做，你「欠」客人 40 杯飲料，所以是「負債」，叫做預收款。等飲料送出去才變成收入。'},
+ {t:'買茶葉、牛奶、珍珠，這週全部用完了。',a:2500,c:'E',e:{cash:-2500,exp:2500},x:'原料做成飲料賣掉、用完了，就是「費用」（做出商品的成本）。'}];
+const ROWS3=[
+ {d:'3/02',t:'珍珠 20 公斤',m:1200,bad:0},
+ {d:'3/05',t:'工讀生薪水 小美',m:2000,bad:0},
+ {d:'3/05',t:'工讀生薪水 小美',m:2000,bad:1,w:'同一天、同一人、同金額的薪水出現兩次：重複付款！可能是打錯，也可能有人想多領。'},
+ {d:'3/10',t:'攤位租金',m:2000,bad:0},
+ {d:'3/14',t:'茶葉',m:15000,bad:1,w:'平常一週茶葉只要幾百元，突然 15,000 元？金額異常，要追查發票和廠商。'},
+ {d:'3/18',t:'塑膠杯 500 個',m:1500,bad:0},
+ {d:'3/22',t:'辦公用品：遊戲主機',m:12800,bad:1,w:'飲料店為什麼需要遊戲主機？把私人消費偷偷記成公司費用，是常見的舞弊手法。'}];
+const VC=17,FIXED=4000;
+const demand=p=>Math.max(0,Math.round(600-9*p));
+const profit=p=>(p-VC)*demand(p)-FIXED;
+let BEST=-1e9;for(let p=20;p<=70;p++)BEST=Math.max(BEST,profit(p));
+const STEPS=['開店記帳','月底結算','查帳偵探','職涯解鎖'];
+let S;
+const fresh=()=>({scr:'intro',i:0,pick:null,score:0,right1:0,q:0,qpick:null,price:50,locked:false,flags:[],checked:false,hits:0});
+const add=pts=>{S.score=Math.max(0,S.score+pts)};
+function ledgerVals(n){
+ const v={cash:0,eq:0,ar:0,loan:0,unearned:0,rev:0,exp:0};
+ TX.slice(0,n).forEach(t=>{for(const k in t.e)v[k]+=t.e[k]});
+ v.A=v.cash+v.eq+v.ar;v.L=v.loan+v.unearned;v.P=v.rev-v.exp;return v;
+}
+function applied(){if(S.scr==='s1')return S.i+(S.pick?1:0);return S.scr==='intro'?0:TX.length}
+let prevV=null;
+function renderLedger(){
+ const v=ledgerVals(applied());
+ const r=(k,label,val,cls='')=>{const ch=prevV&&prevV[k]!==val?' flash':'';return `<tr class="${cls}${ch}"><td>${label}</td><td>${fmt(val)}</td></tr>`};
+ const max=Math.max(v.A,v.L+Math.max(v.P,0),1);
+ const hA=46*v.A/max,hL=46*v.L/max,hP=46*Math.max(v.P,0)/max;
+ $('#ledger').innerHTML=`<h2>我的小店帳本</h2>
+ <table class="led"><tbody>
+ <tr class="hd"><td>資產：擁有的</td><td></td></tr>
+ ${r('cash','現金',v.cash)}${r('eq','設備（封口機）',v.eq)}${r('ar','應收帳款',v.ar)}${r('A','資產合計',v.A,'sum')}
+ <tr class="hd"><td>負債：欠別人的</td><td></td></tr>
+ ${r('loan','借款',v.loan)}${r('unearned','預收款',v.unearned)}${r('L','負債合計',v.L,'sum')}
+ <tr class="hd"><td>這個月的成績</td><td></td></tr>
+ ${r('rev','收入',v.rev)}${r('exp','費用',v.exp)}${r('P','利潤（收入－費用）',v.P,'sum')}
+ </tbody></table>
+ <svg class="scale" viewBox="0 0 300 120" role="img" aria-label="資產與負債加權益永遠平衡">
+  <path d="M150 34v66M120 106h60" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M40 34h220" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="150" cy="34" r="7" fill="var(--red)"/>
+  <path d="M60 34l-22 46h44zM240 34l-22 46h44z" fill="none" stroke="var(--line)" stroke-width="2"/>
+  <rect x="38" y="${80-hA}" width="44" height="${hA}" rx="4" fill="var(--blue)"/>
+  <rect x="218" y="${80-hL-hP}" width="44" height="${hL}" rx="4" fill="var(--red)"/>
+  <rect x="218" y="${80-hP}" width="44" height="${hP}" rx="4" fill="var(--ok)"/>
+  <path d="M30 80h60M210 80h60" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+  <text x="60" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">資產</text>
+  <text x="240" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">負債＋權益</text>
+ </svg>
+ <div class="mini">${[['cash','現金'],['A','資產'],['L','負債'],['P','利潤']].map(([k,n])=>`<div class="${prevV&&prevV[k]!==v[k]?'flash':''}"><small>${n}</small><b>${fmt(v[k])}</b></div>`).join('')}</div>
+ <div class="eq">資產 ${fmt(v.A)} ＝ 負債 ${fmt(v.L)} ＋ 權益 ${fmt(v.A-v.L)}</div>`;
+ prevV={...v};
+}
+function renderTop(){
+ const idx={intro:-1,s1:0,s2:1,s3:2,end:3}[S.scr];
+ $('#pips').innerHTML=STEPS.map((n,i)=>`<span class="pip ${i===idx?'on':i<idx?'done':''}">${n}</span>`).join('');
+ $('#score').textContent='得分 '+S.score;
+ $('#main').className=S.scr==='intro'||S.scr==='end'?'solo':'';
+}
+const STAND=`<svg viewBox="0 0 420 330" role="img" aria-label="校門口的手搖飲小攤">
+ <ellipse cx="210" cy="312" rx="190" ry="14" fill="var(--line)" opacity=".18"/>
+ <rect x="62" y="70" width="12" height="236" fill="var(--line)"/><rect x="346" y="70" width="12" height="236" fill="var(--line)"/>
+ <clipPath id="aw"><path d="M40 40h340l20 56H20z"/></clipPath>
+ <path d="M40 40h340l20 56H20z" fill="#fffdf5"/>
+ <g clip-path="url(#aw)">${[0,1,2,3,4,5,6].map(i=>`<rect x="${20+i*54.3}" y="40" width="27" height="56" fill="#ff5a36"/>`).join('')}</g>
+ <path d="M40 40h340l20 56H20z" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/>
+ ${Array.from({length:14},(_,i)=>`<path d="M${(20+i*27.14).toFixed(1)} 96a13.57 13 0 0 0 27.14 0z" fill="${i%2?'#fffdf5':'#ff5a36'}" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>`).join('')}
+ <rect x="150" y="128" width="120" height="52" rx="8" fill="#1b1b3a"/>
+ <text x="210" y="152" text-anchor="middle" fill="#ffd23f" font-size="17" font-weight="900">珍珠奶茶</text>
+ <text x="210" y="172" text-anchor="middle" fill="#fffdf5" font-size="15" font-weight="700">一杯 50 元</text>
+ <circle cx="112" cy="184" r="26" fill="#f2c39b" stroke="var(--line)" stroke-width="3"/>
+ <path d="M86 180c2-22 46-24 52-2c-12-6-30-10-52 2z" fill="#1b1b3a"/>
+ <circle cx="104" cy="188" r="3" fill="var(--line)"/><circle cx="121" cy="188" r="3" fill="var(--line)"/>
+ <path d="M106 198q6 5 12 0" stroke="var(--line)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ <path d="M80 212h64v20H80z" fill="#2f6df6"/>
+ <rect x="40" y="220" width="340" height="86" rx="6" fill="#2f6df6" stroke="var(--line)" stroke-width="4"/>
+ <rect x="40" y="220" width="340" height="16" fill="#fffdf5" stroke="var(--line)" stroke-width="4"/>
+ <text x="210" y="280" text-anchor="middle" fill="#fffdf5" font-size="26" font-weight="900">小店長茶舖</text>
+ ${[[262,160],[300,168],[336,156]].map(([x,y],j)=>`<g transform="translate(${x},${y})"><path d="M-14 0h28l-4 58h-20z" fill="#fffdf5" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/><path d="M-12.4 22h24.8l-2.5 34h-19.8z" fill="${['#c98a4b','#e7a36f','#a86b37'][j]}"/>${[[-5,50],[1,52],[6,48],[-1,44]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3" fill="#1b1b3a"/>`).join('')}<rect x="-16" y="-5" width="32" height="6" rx="3" fill="var(--line)"/><path d="M3 -5l6 -18" stroke="#ff5a36" stroke-width="4" stroke-linecap="round"/></g>`).join('')}
+ <g transform="translate(170,186)"><rect width="56" height="34" rx="6" fill="#ffd23f" stroke="var(--line)" stroke-width="3"/><text x="28" y="23" text-anchor="middle" font-size="14" font-weight="900" fill="#1b1b3a">帳本</text></g>
+</svg>`;
+function intro(){
+ return `<div class="hero"><div>
+ <h1>會計小店長</h1>
+ <p class="lead">你在校門口開了一家手搖飲小攤。錢從哪裡來、花到哪裡去、到底有沒有賺？用 5 分鐘當一次老闆，看看會計怎麼幫你做決定。</p>
+ <ul class="steps">
+ <li><b>1</b><div><strong>開店記帳</strong>：把 8 筆交易分到對的類別</div></li>
+ <li><b>2</b><div><strong>月底結算</strong>：看懂損益表，替飲料訂出最賺的價格</div></li>
+ <li><b>3</b><div><strong>查帳偵探</strong>：從帳本裡揪出 3 筆可疑紀錄</div></li>
+ </ul>
+ <button class="btn" data-a="start">開始營業</button>
+ <p style="margin-top:14px;font-size:14px">不需要任何會計基礎，邊玩邊學。</p>
+ </div>${STAND}</div>`;
+}
+function s1(){
+ const t=TX[S.i],c=t.c;
+ const opts=CATS.map(o=>{let cls='';if(S.pick){if(o.k===c)cls='right';else if(o.k===S.pick)cls='wrong'}
+  return `<button class="opt ${cls}" data-a="pick" data-k="${o.k}" ${S.pick?'disabled':''}><b>${o.n}</b><span>${o.h}</span></button>`}).join('');
+ let fb='';
+ if(S.pick){const ok=S.pick===c,n=CATS.find(o=>o.k===c).n;
+  fb=`<div class="fb ${ok?'good':'bad'}"><h3>${ok?'答對了！+10':'差一點！答案是「'+n+'」'}</h3><p>${t.x}</p><p style="margin:0;font-size:14px">看看「我的小店帳本」，數字已經記上去了。</p></div>
+  <div class="actions"><button class="btn" data-a="next1">${S.i<TX.length-1?'下一筆':'月底結算'}</button></div>`}
+ return `<span class="tag">第一關 開店記帳 · 第 ${S.i+1} / ${TX.length} 筆</span>
+ <h2>這筆交易屬於哪一類？</h2>
+ <div class="tx"><div class="t">${t.t}</div><div class="amt">${fmt(t.a)} 元</div></div>
+ <div class="opts">${opts}</div>${fb}`;
+}
+const Q2=[
+ {q:'看完這個月的損益表，小店的淨利（真正賺到的錢）是多少？',o:['1,000 元','5,500 元','7,500 元','13,000 元'],a:0,x:'淨利＝收入 7,500 －費用 6,500＝1,000 元。收入不等於賺到的錢，要扣掉所有費用！'},
+ {q:'可是錢箱裡有 5,500 元現金，比淨利多很多。為什麼？',o:['帳一定算錯了','其實店賺了 5,500 元','現金裡有借來的錢和客人預付的錢，那些不是賺來的','現金越多代表店越賺'],a:2,x:'現金多不代表賺錢！10,000 元是借的、2,000 元是預收的，還有 6,000 元換成了封口機。能分辨「現金」和「利潤」，是會計人最重要的眼光，很多公司帳上賺錢卻因為現金不夠而倒閉。'}];
+function s2(){
+ const v=ledgerVals(TX.length);
+ const is=`<table class="is"><tbody>
+ <tr><td>飲料收入（現金）</td><td>6,000</td></tr><tr><td>班級訂單收入（月底收款）</td><td>1,500</td></tr>
+ <tr class="sum"><td>收入合計</td><td>${fmt(v.rev)}</td></tr>
+ <tr><td>攤位租金</td><td>2,000</td></tr><tr><td>工讀生薪水</td><td>2,000</td></tr><tr><td>原料成本</td><td>2,500</td></tr>
+ <tr class="sum"><td>費用合計</td><td>${fmt(v.exp)}</td></tr></tbody></table>`;
+ if(S.q<2){const Q=Q2[S.q];
+  const o=Q.o.map((t,i)=>{let cls='';if(S.qpick!==null){if(i===Q.a)cls='right';else if(i===S.qpick)cls='wrong'}return `<button class="opt ${cls}" data-a="q2" data-i="${i}" ${S.qpick!==null?'disabled':''}><b style="font-size:16px">${t}</b></button>`}).join('');
+  let fb='';if(S.qpick!==null){const ok=S.qpick===Q.a;fb=`<div class="fb ${ok?'good':'bad'}"><h3>${ok?'正確！+10':'再想想！'}</h3><p style="margin:0">${Q.x}</p></div><div class="actions"><button class="btn" data-a="nextq">${S.q===0?'下一題':'下一步：訂價'}</button></div>`}
+  return `<span class="tag">第二關 月底結算 · 第 ${S.q+1} / 3 題</span><h2>本月損益表</h2>${S.q===0?is:''}<p class="lead"><strong>${Q.q}</strong></p><div class="vopts">${o}</div>${fb}`;
+ }
+ const p=S.price,q=demand(p),pf=profit(p);
+ let after='';
+ if(S.locked){const pts=pf>=1500?30:pf>=1200?20:pf>0?10:0;
+  after=`<div class="fb ${pts>=20?'good':'bad'}"><h3>${pts?'你的定價讓小店賺 '+fmt(pf)+' 元，+'+pts:'這個價格會虧錢，+0'}</h3><p style="margin:0">最佳價格大約是 <strong>42 元</strong>，可以賺約 ${fmt(BEST)} 元。太便宜賣越多虧越多，太貴客人又不買。會計系的「成本與管理會計」就是在學這種算法，老闆做決定前都要先問會計。</p></div>
+  <div class="fig" id="fig"><svg id="curve" role="img" aria-label="不同價格下的利潤曲線"></svg></div>
+  <div class="actions"><button class="btn" data-a="to3">前往第三關</button></div>`}
+ return `<span class="tag">第二關 月底結算 · 第 3 / 3 題</span><h2>下個月，一杯要賣多少錢？</h2>
+ <p>每杯原料成本約 ${VC} 元，租金加薪水每月固定 ${fmt(FIXED)} 元。價格越高，買的人越少。拖動滑桿試試看，找到最賺錢的價格再按「決定」。</p>
+ <div class="price"><input id="price" type="range" min="20" max="70" step="1" value="${p}" aria-label="每杯售價" ${S.locked?'disabled':''}><output id="pout">${p} 元</output></div>
+ <div class="kpis"><div class="kpi"><small>預估賣出</small><b id="k1">${fmt(q)} 杯</b></div><div class="kpi"><small>收入</small><b id="k2">${fmt(p*q)}</b></div><div class="kpi"><small>總成本</small><b id="k3">${fmt(VC*q+FIXED)}</b></div><div class="kpi hl"><small>利潤</small><b id="k4">${fmt(pf)}</b></div></div>
+ ${S.locked?after:'<div class="actions"><button class="btn" data-a="lock">決定這個價格</button></div>'}`;
+}
+function drawCurve(){
+ const s=$('#curve');if(!s)return;
+ const W=s.clientWidth,H=s.clientHeight,m={l:46,r:16,t:16,b:30};
+ const ps=[];for(let p=20;p<=70;p++)ps.push([p,profit(p)]);
+ const lo=Math.min(...ps.map(d=>d[1])),hi=BEST;
+ const X=p=>m.l+(p-20)/50*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+ const path=ps.map((d,i)=>(i?'L':'M')+X(d[0]).toFixed(1)+' '+Y(d[1]).toFixed(1)).join('');
+ const ticks=(W<520?[20,40,60]:[20,30,40,50,60,70]).map(p=>`<text x="${X(p)}" y="${H-8}" text-anchor="middle">${p}元</text>`).join('');
+ const mp=S.price,mv=profit(mp);
+ s.innerHTML=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="4 4" opacity=".6"/>
+ <text x="${m.l-6}" y="${Y(0)+4}" text-anchor="end">0</text>
+ <path d="${path}" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="${X(42)}" cy="${Y(BEST)}" r="6" fill="var(--ok)"/>${Math.abs(mp-42)>4?`<text x="${X(42)}" y="${Y(BEST)+22}" text-anchor="middle">最佳 42元</text>`:''}
+ <circle cx="${X(mp)}" cy="${Y(mv)}" r="8" fill="var(--red)" stroke="var(--card)" stroke-width="3"/>
+ <text x="${Math.min(Math.max(X(mp),60),W-60)}" y="${Math.max(Y(mv)-14,14)}" text-anchor="middle">${Math.abs(mp-42)>4?'你的選擇':'你的選擇＝最佳'}</text>${ticks}
+ <text x="${m.l-6}" y="${Y(hi)+4}" text-anchor="end">${fmt(hi)}</text>`;
+}
+let roC=null;
+function s3(){
+ const rows=ROWS3.map((r,i)=>{const on=S.flags.includes(i);let cls=on?'on':'';let why='';
+  if(S.checked){if(r.bad&&on)cls+=' hit';if(r.bad&&!on)cls+=' miss';if(r.bad)why=`<div class="why"><strong>${on?'抓到了！':'漏掉了：'}</strong>${r.w}</div>`;else if(on)why='<div class="why">這筆是正常支出，誤會一場。</div>'}
+  return `<button class="row3 ${cls}" data-a="flag" data-i="${i}" aria-pressed="${on}" ${S.checked?'disabled':''}><span class="d">${r.d}</span><span>${r.t}</span><span class="m">${fmt(r.m)}</span><span class="ck">${on?'!':''}</span>${why}</button>`}).join('');
+ const res=S.checked?`<div class="fb ${S.hits===3?'good':'bad'}"><h3>抓到 ${S.hits} / 3 筆可疑紀錄</h3><p style="margin:0">這就是「審計」和「鑑識會計」在做的事：從大量數字中找出錯誤和舞弊，保護公司和投資人。很多會計師事務所的查帳工作，現在也結合了 AI 和資料分析。</p></div><div class="actions"><button class="btn" data-a="toend">看我的結果</button></div>`
+  :`<div class="actions"><button class="btn" data-a="check" ${S.flags.length?'':'disabled'}>送出查帳結果（已標記 ${S.flags.length} 筆）</button></div>`;
+ return `<span class="tag">第三關 查帳偵探</span><h2>帳本裡藏了 3 筆可疑紀錄</h2><p>店長三月出國，請朋友代管。回來一看，支出好像怪怪的。點選你覺得有問題的紀錄（答對 +10，冤枉好人 -5）。</p><div class="rows3">${rows}</div>${res}`;
+}
+const CAREERS=[
+ {n:'會計師',s:'記帳分類',d:'國家考試的專業證照。替企業查帳簽證、做稅務規劃，可以在事務所工作或自己開業。'},
+ {n:'審計與鑑識會計',s:'查帳偵探',d:'追查舞弊和異常交易，在會計師事務所、政府審計單位或調查機關工作。'},
+ {n:'成本與管理會計',s:'定價決策',d:'算出每個產品的成本，幫老闆決定價格、要不要擴店、哪條產品線最賺。'},
+ {n:'財務長與企業財務',s:'看懂損益',d:'管理公司的錢，規劃投資與資金，是很多總經理的必經之路。'},
+ {n:'稅務專家',s:'會計規則',d:'幫個人和企業合法節稅、申報稅務，也可以進入國稅局等政府單位。'},
+ {n:'金融與投資分析',s:'看懂財報',d:'讀懂財報才看得出公司值不值得投資，銀行、證券、投信都需要會計背景。'}];
+function end(){
+ const max=TX.length*10+20+30+30;
+ const pct=S.score/max;
+ const rank=pct>=.85?['未來會計師','你有會計人的眼光：分得清現金和利潤，還抓得到帳本裡的漏洞。']:pct>=.6?['精打細算小老闆','你已經懂得用數字經營小店，再多練習就能看穿更多數字背後的故事。']:['熱血新手店長','第一次當老闆就上手了一半！會計是可以學會的語言，會計系四年就是在練這些。'];
+ return `<div class="result">
+ <svg class="medal" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="60" fill="#ffd23f" stroke="var(--line)" stroke-width="5"/><circle cx="66" cy="66" r="44" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="6 6"/><path d="M66 32l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#ff5a36" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/></svg>
+ <div><span class="tag">營業結算</span><h1>${rank[0]}</h1><div class="big">${S.score}<span style="font-size:24px"> / ${max} 分</span></div><p class="lead" style="margin-top:8px">${rank[1]}</p></div></div>
+ <h2 style="margin-top:24px">剛剛你其實做了這些會計工作</h2>
+ <p>每一關都對應到真實的會計職業。會計是「商業的語言」，每家公司、醫院、政府機關和非營利組織都需要懂它的人。</p>
+ <div class="careers">${CAREERS.map(c=>`<div class="cr"><b>${c.n}</b><small>你玩過：${c.s}</small><p>${c.d}</p></div>`).join('')}</div>
+ <h2 style="margin-top:20px">在會計系會學到</h2>
+ <ul class="learn">${['初級與中級會計學','成本與管理會計','審計學','稅務法規','會計資訊系統','財務報表分析','商業資料分析','經濟學與商事法'].map(x=>`<li>${x}</li>`).join('')}</ul>
+ <p style="margin-top:12px">本分數 ${S.score} 分：記帳 ${S.right1}/8 題答對、查帳抓到 ${S.hits}/3 筆。截圖分享給隊輔吧！</p>
+ <div class="actions"><button class="btn" data-a="restart">再玩一次</button></div>`;
+}
+function render(){
+ renderTop();
+ const st=$('#stage');
+ st.innerHTML={intro,s1,s2,s3,end}[S.scr]();
+ if(S.scr!=='intro'&&S.scr!=='end')renderLedger();
+ if(roC){roC.disconnect();roC=null}
+ if($('#curve')){roC=new ResizeObserver(drawCurve);roC.observe($('#curve'))}
+ const pr=$('#price');
+ if(pr)pr.addEventListener('input',e=>{S.price=+e.target.value;const p=S.price,q=demand(p);$('#pout').textContent=p+' 元';$('#k1').textContent=fmt(q)+' 杯';$('#k2').textContent=fmt(p*q);$('#k3').textContent=fmt(VC*q+FIXED);$('#k4').textContent=fmt(profit(p))});
+}
+function go(scr){S.scr=scr;render();$('#stage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});const b=$('#stage h1,#stage h2');if(b){b.tabIndex=-1;b.focus({preventScroll:true})}}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+ const a=b.dataset.a;
+ if(a==='start'){prevV=null;S.i=0;go('s1')}
+ else if(a==='pick'){S.pick=b.dataset.k;if(S.pick===TX[S.i].c){add(10);S.right1++}render();const n=$('[data-a=next1]');if(n)n.focus({preventScroll:true})}
+ else if(a==='next1'){if(S.i<TX.length-1){S.i++;S.pick=null;render();$('.tx').scrollIntoView({block:'nearest'})}else{S.q=0;S.qpick=null;go('s2')}}
+ else if(a==='q2'){S.qpick=+b.dataset.i;if(S.qpick===Q2[S.q].a)add(10);render()}
+ else if(a==='nextq'){S.q++;S.qpick=null;render()}
+ else if(a==='lock'){S.locked=true;const pf=profit(S.price);add(pf>=1500?30:pf>=1200?20:pf>0?10:0);render()}
+ else if(a==='to3'){S.flags=[];go('s3')}
+ else if(a==='flag'){const i=+b.dataset.i;S.flags=S.flags.includes(i)?S.flags.filter(x=>x!==i):[...S.flags,i];render();const r=document.querySelector(`[data-a=flag][data-i="${i}"]`);if(r)r.focus({preventScroll:true})}
+ else if(a==='check'){S.checked=true;S.hits=S.flags.filter(i=>ROWS3[i].bad).length;const fp=S.flags.length-S.hits;add(S.hits*10-fp*5);render()}
+ else if(a==='toend')go('end');
+ else if(a==='restart'){S=fresh();prevV=null;go('intro')}
+});
+function start(d){S=Object.assign(fresh(),d&&d.scr?d:{});render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
